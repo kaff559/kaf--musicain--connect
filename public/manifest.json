@@ -1,6 +1,6 @@
 {
-  "name": "Kaf Musician Connect",
-  "short_name": "Kaf Connect",
+  "name": "Musician Connect",
+  "short_name": "Musician Connect",
   "description": "Find and book musicians, singers, MCs, and DJs, or rent event equipment.",
   "start_url": "/",
   "scope": "/",
