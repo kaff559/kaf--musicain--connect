@@ -176,7 +176,7 @@ async function renderApplePayButton(container, { getAmountDollars, onApproved })
       currencyCode: config.currencyCode,
       merchantCapabilities: config.merchantCapabilities,
       supportedNetworks: config.supportedNetworks,
-      total: { label: 'Kaf Musician Connect', amount: getAmountDollars().toFixed(2) },
+     total: { label: 'Musician Connect', amount: getAmountDollars().toFixed(2) },
     };
     const session = new window.ApplePaySession(4, request);
 
@@ -360,7 +360,7 @@ function Topbar() {
 
   return h('header', { class: 'topbar' },
     h('div', { class: 'container' },
-      h('div', { class: 'brand', onclick: () => navigate('home') }, '🎵 Kaf Musician Connect'),
+      h('div', { class: 'brand', onclick: () => navigate('home') }, '🎵 Musician Connect'),
       h('nav', { class: 'nav-links' }, links)
     )
   );
@@ -727,7 +727,7 @@ function ConsentPage() {
   return h('div', { class: 'full-bleed gradient-surface auth-shell' },
     h('div', { class: 'card center-form' },
       h('h1', {}, 'Parent/guardian approval'),
-      h('p', {}, `${info.minorName} (${info.minorEmail}) listed you as their parent or guardian and signed up for Kaf Musician Connect as a ${info.role === 'musician' ? 'musician/performer' : info.role === 'equipment_owner' ? 'equipment owner' : 'client'}.`),
+      h('p', {}, `${info.minorName} (${info.minorEmail}) listed you as their parent or guardian and signed up for  Musician Connect as a ${info.role === 'musician' ? 'musician/performer' : info.role === 'equipment_owner' ? 'equipment owner' : 'client'}.`),
       h('p', { class: 'muted' }, "Until you approve, their account can browse but can't post a profile, apply to jobs, or make bookings."),
       h('div', { style: 'display:flex;gap:10px;margin-top:18px' },
         h('button', { onclick: () => decide('approve') }, 'Approve'),
