@@ -287,6 +287,66 @@ function CardPhoto(url, alt) {
   return h('div', { class: 'card-photo card-photo-placeholder' }, '🎵');
 }
 
+// ---------- small inline-SVG icon set (visual only — no behavior change) ----
+// A tiny shared icon vocabulary used across the nav, cards, profile and
+// safety notices, so the app reads as "designed" rather than leaning on
+// emoji/unicode everywhere. Pure presentation — none of these touch state,
+// routing or API calls.
+const ICONS = {
+  note: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
+  pin: '<path d="M12 22s7-7.1 7-12a7 7 0 10-14 0c0 4.9 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>',
+  shield: '<path d="M12 2l8 3v6c0 5-3.4 8.4-8 11-4.6-2.6-8-6-8-11V5z"/><path d="M8.5 12l2.5 2.5L15.5 9"/>',
+  bolt: '<path d="M13 2L4 14h6l-1 8 9-12h-6z"/>',
+  bell: '<path d="M6 10a6 6 0 1112 0c0 4 1.5 6 2 6.5H4c.5-.5 2-2.5 2-6.5z"/><path d="M10 20a2 2 0 004 0"/>',
+  message: '<path d="M4 5h16v11H8l-4 4z"/>',
+  star: '<path d="M12 2.8l2.7 5.7 6.2.6-4.7 4.2 1.3 6.1-5.5-3.2-5.5 3.2 1.3-6.1-4.7-4.2 6.2-.6z"/>',
+  starOutline: '<path d="M12 2.8l2.7 5.7 6.2.6-4.7 4.2 1.3 6.1-5.5-3.2-5.5 3.2 1.3-6.1-4.7-4.2 6.2-.6z" fill="none" stroke="currentColor" stroke-width="1.6"/>',
+  warning: '<path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17.5v.01" stroke="#2c0a09" stroke-width="2"/>',
+  chevronRight: '<path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+  logout: '<path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/>',
+  dollar: '<path d="M12 2v20M17 6.5c0-2-2.2-3.5-5-3.5s-5 1.5-5 3.5 2.2 3 5 3.5c2.8.5 5 1.5 5 3.5s-2.2 3.5-5 3.5-5-1.5-5-3.5"/>',
+};
+function Icon(name, opts) {
+  opts = opts || {};
+  const size = opts.size || 16;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', size);
+  svg.setAttribute('height', size);
+  svg.setAttribute('fill', opts.fill || 'none');
+  svg.setAttribute('stroke', opts.stroke === false ? 'none' : 'currentColor');
+  svg.setAttribute('stroke-width', opts.strokeWidth || 1.8);
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.innerHTML = ICONS[name] || '';
+  if (opts.class) svg.setAttribute('class', opts.class);
+  if (opts.style) svg.setAttribute('style', opts.style);
+  return svg;
+}
+
+// Gold-star rating, filled/outline per whole star, with the review count
+// alongside — replaces the plain unicode-star text on cards/profile detail
+// with the same underlying rating number, just drawn rather than typed.
+function StarRating(avg, reviewCount) {
+  if (avg == null) return h('span', { class: 'rating-stars' }, h('span', { class: 'rs-count' }, 'No reviews yet'));
+  const full = Math.round(avg);
+  const iconsWrap = h('span', { class: 'rs-icons' });
+  for (let i = 0; i < 5; i++) {
+    iconsWrap.appendChild(Icon(i < full ? 'star' : 'starOutline', { size: 15, fill: i < full ? 'currentColor' : 'none', class: i < full ? 'rs-on' : 'rs-off', style: i < full ? 'color:var(--primary-light)' : 'color:var(--border-strong)' }));
+  }
+  return h('span', { class: 'rating-stars' }, iconsWrap,
+    h('span', { class: 'rs-count' }, `${avg}${reviewCount != null ? ` (${reviewCount})` : ''}`));
+}
+
+// A location line prefixed with a small pin icon — used on musician cards,
+// profile detail, equipment and job cards, in place of a bare text line.
+function LocationLine(text) {
+  return h('span', { class: 'loc-line' }, Icon('pin', { size: 13 }), text);
+}
+
 // Reads a File as a base64 string (no data: prefix) for the JSON-upload
 // endpoints (photo-upload, demo-upload) — this app has zero npm
 // dependencies, so JSON base64 avoids needing a multipart/form-data parser.
@@ -349,10 +409,11 @@ function Topbar() {
       links.push(h('button', { class: state.page === 'admin' ? 'active' : '', onclick: () => navigate('admin') }, 'Admin'));
     }
     links.push(h('button', { class: state.page === 'notifications' ? 'active' : '', onclick: () => navigate('notifications') },
-      `Notifications${state.unreadCount ? ` (${state.unreadCount})` : ''}`));
-    links.push(h('span', { class: 'muted' }, state.user.name));
-    links.push(h('button', { class: state.page === 'account' ? 'active' : '', onclick: () => navigate('account') }, 'Account'));
-    links.push(h('button', { class: 'secondary', onclick: doLogout }, 'Log out'));
+      Icon('bell', { size: 15 }), `Notifications${state.unreadCount ? ` (${state.unreadCount})` : ''}`));
+    links.push(h('div', { class: 'nav-user-group' },
+      h('span', { class: 'muted' }, state.user.name),
+      h('button', { class: state.page === 'account' ? 'active' : '', onclick: () => navigate('account') }, 'Account'),
+      h('button', { class: 'secondary', onclick: doLogout }, Icon('logout', { size: 14 }), 'Log out')));
   } else {
     links.push(h('button', { class: 'secondary', onclick: () => navigate('login') }, 'Log in'));
     links.push(h('button', { onclick: () => navigate('signup') }, 'Sign up'));
@@ -360,7 +421,9 @@ function Topbar() {
 
   return h('header', { class: 'topbar' },
     h('div', { class: 'container' },
-      h('div', { class: 'brand', onclick: () => navigate('home') }, '🎵 Musician Connect'),
+      h('div', { class: 'brand', onclick: () => navigate('home') },
+        h('span', { class: 'brand-mark' }, Icon('note', { size: 17, stroke: false, fill: 'currentColor' })),
+        'Musician Connect'),
       h('nav', { class: 'nav-links' }, links)
     )
   );
@@ -1442,70 +1505,82 @@ function BrowseMusiciansPage() {
     );
   }
 
-  const searchRow = h('div', { class: 'card' },
-    h('div', { class: 'row' },
-      h('input', { placeholder: 'Search musicians (instrument, genre, name, "under $100/hr")...', value: q, style: 'flex:2;min-width:240px', oninput: (e) => q = e.target.value,
-        onkeydown: (e) => { if (e.key === 'Enter') doSearch(); } }),
-      h('select', { style: 'max-width:170px', onchange: (e) => {
-        country = e.target.value; stateCode = ''; city = ''; cityCustom = false;
-        state.params.cityCustom = false;
-        doSearch();
-      } },
-        h('option', { value: '' }, 'Any country'),
-        COUNTRIES.map((c) => h('option', { value: c, selected: country === c }, c))
-      ),
-      STATES_BY_COUNTRY[country]
-        ? h('select', { style: 'max-width:160px', onchange: (e) => {
-            stateCode = e.target.value; city = ''; cityCustom = false;
-            state.params.cityCustom = false;
-            doSearch();
-          } },
-            h('option', { value: '' }, 'Any state/province'),
-            STATES_BY_COUNTRY[country].map((s) => h('option', { value: s, selected: stateCode === s }, s)))
-        : h('input', { placeholder: 'State / region', value: stateCode, style: 'max-width:140px', oninput: (e) => stateCode = e.target.value,
-            onkeydown: (e) => { if (e.key === 'Enter') doSearch(); } }),
-      (CITIES_BY_STATE[country] && CITIES_BY_STATE[country][stateCode] && !cityCustom)
-        ? h('select', { style: 'max-width:160px', onchange: (e) => {
-            if (e.target.value === '__other__') { state.params.cityCustom = true; state.params.city = ''; render(); return; }
-            city = e.target.value; doSearch();
-          } },
-            h('option', { value: '' }, 'Any city'),
-            CITIES_BY_STATE[country][stateCode].map((c) => h('option', { value: c, selected: city === c }, c)),
-            h('option', { value: '__other__' }, 'Other — type a city'))
-        : h('input', { placeholder: 'City', value: city, style: 'max-width:160px', oninput: (e) => city = e.target.value,
-            onkeydown: (e) => { if (e.key === 'Enter') doSearch(); } }),
-      (CITIES_BY_STATE[country] && CITIES_BY_STATE[country][stateCode] && cityCustom)
-        ? h('button', { type: 'button', class: 'secondary', onclick: () => { state.params.cityCustom = false; state.params.city = ''; render(); } }, `← Choose from ${stateCode} cities`)
-        : null
-    ),
-    h('div', { class: 'row', style: 'margin-top:10px' },
-      h('select', { style: 'max-width:200px', onchange: (e) => { category = e.target.value; doSearch(); } },
-        h('option', { value: '' }, 'Any role/category'),
-        TALENT_CATEGORY_GROUPS.map(([group, opts]) => h('optgroup', { label: group },
-          opts.map((o) => h('option', { value: o, selected: category === o }, o))))
-      ),
-      h('select', { style: 'max-width:200px', onchange: (e) => { eventType = e.target.value; doSearch(); } },
-        h('option', { value: '' }, 'Any event type'),
-        EVENT_TYPES.map(([k, label]) => h('option', { value: k, selected: eventType === k }, label))
-      )
-    ),
-    h('div', { class: 'row', style: 'margin-top:10px' },
-      h('label', { style: 'display:flex;align-items:center;gap:6px;margin:0;font-weight:400;color:var(--text)' },
-        h('input', { type: 'checkbox', style: 'width:auto', onchange: (e) => emergency = e.target.checked }), 'Emergency/last-minute available only'),
-      h('input', { type: 'number', min: 1, placeholder: 'Miles', value: radius, style: 'max-width:90px', oninput: (e) => radius = e.target.value }),
-      h('button', { type: 'button', class: 'secondary', title: 'Works worldwide — distance is measured using each talent\'s own set location. Talent who haven\'t set a location are always included regardless of radius.', onclick: useMyLocation }, 'Search near me'),
-      locationStatus,
-      h('button', { onclick: doSearch }, 'Search')
-    ),
-    h('div', { class: 'row', style: 'margin-top:10px' },
-      h('select', { style: 'max-width:180px', onchange: (e) => { compensationPreference = e.target.value; doSearch(); } },
-        h('option', { value: '' }, 'Paid or volunteer'),
-        COMPENSATION_PREFS.map(([k, label]) => h('option', { value: k, selected: compensationPreference === k }, label))),
-      h('label', { style: 'display:flex;align-items:center;gap:6px;margin:0;font-weight:400;color:var(--text)' },
-        h('input', { type: 'checkbox', style: 'width:auto', onchange: (e) => { ownsEquipment = e.target.checked; doSearch(); } }), 'Owns their own equipment'),
-      h('input', { type: 'number', min: 0, placeholder: 'Min. years experience', value: minYearsExperience, style: 'max-width:160px', oninput: (e) => minYearsExperience = e.target.value,
-        onkeydown: (e) => { if (e.key === 'Enter') doSearch(); } })
-    )
+  const searchRow = h('div', { class: 'card search-panel' },
+    h('div', { class: 'filter-group' },
+      h('span', { class: 'filter-label' }, Icon('search', { size: 12 }), ' Keywords'),
+      h('div', { class: 'filter-row' },
+        h('input', { placeholder: 'Search musicians (instrument, genre, name, "under $100/hr")...', value: q, style: 'flex:2;min-width:240px', oninput: (e) => q = e.target.value,
+          onkeydown: (e) => { if (e.key === 'Enter') doSearch(); } }))),
+    h('div', { class: 'filter-group' },
+      h('span', { class: 'filter-label' }, Icon('pin', { size: 12 }), ' Location'),
+      h('div', { class: 'filter-row' },
+        h('select', { style: 'max-width:170px', onchange: (e) => {
+          country = e.target.value; stateCode = ''; city = ''; cityCustom = false;
+          state.params.cityCustom = false;
+          doSearch();
+        } },
+          h('option', { value: '' }, 'Any country'),
+          COUNTRIES.map((c) => h('option', { value: c, selected: country === c }, c))
+        ),
+        STATES_BY_COUNTRY[country]
+          ? h('select', { style: 'max-width:160px', onchange: (e) => {
+              stateCode = e.target.value; city = ''; cityCustom = false;
+              state.params.cityCustom = false;
+              doSearch();
+            } },
+              h('option', { value: '' }, 'Any state/province'),
+              STATES_BY_COUNTRY[country].map((s) => h('option', { value: s, selected: stateCode === s }, s)))
+          : h('input', { placeholder: 'State / region', value: stateCode, style: 'max-width:140px', oninput: (e) => stateCode = e.target.value,
+              onkeydown: (e) => { if (e.key === 'Enter') doSearch(); } }),
+        (CITIES_BY_STATE[country] && CITIES_BY_STATE[country][stateCode] && !cityCustom)
+          ? h('select', { style: 'max-width:160px', onchange: (e) => {
+              if (e.target.value === '__other__') { state.params.cityCustom = true; state.params.city = ''; render(); return; }
+              city = e.target.value; doSearch();
+            } },
+              h('option', { value: '' }, 'Any city'),
+              CITIES_BY_STATE[country][stateCode].map((c) => h('option', { value: c, selected: city === c }, c)),
+              h('option', { value: '__other__' }, 'Other — type a city'))
+          : h('input', { placeholder: 'City', value: city, style: 'max-width:160px', oninput: (e) => city = e.target.value,
+              onkeydown: (e) => { if (e.key === 'Enter') doSearch(); } }),
+        (CITIES_BY_STATE[country] && CITIES_BY_STATE[country][stateCode] && cityCustom)
+          ? h('button', { type: 'button', class: 'secondary', onclick: () => { state.params.cityCustom = false; state.params.city = ''; render(); } }, `← Choose from ${stateCode} cities`)
+          : null
+      )),
+    h('div', { class: 'filter-group' },
+      h('span', { class: 'filter-label' }, 'Role & event type'),
+      h('div', { class: 'filter-row' },
+        h('select', { style: 'max-width:200px', onchange: (e) => { category = e.target.value; doSearch(); } },
+          h('option', { value: '' }, 'Any role/category'),
+          TALENT_CATEGORY_GROUPS.map(([group, opts]) => h('optgroup', { label: group },
+            opts.map((o) => h('option', { value: o, selected: category === o }, o))))
+        ),
+        h('select', { style: 'max-width:200px', onchange: (e) => { eventType = e.target.value; doSearch(); } },
+          h('option', { value: '' }, 'Any event type'),
+          EVENT_TYPES.map(([k, label]) => h('option', { value: k, selected: eventType === k }, label))
+        )
+      )),
+    h('div', { class: 'filter-group' },
+      h('span', { class: 'filter-label' }, 'Availability & distance'),
+      h('div', { class: 'filter-row' },
+        h('label', { class: 'filter-checkbox' },
+          h('input', { type: 'checkbox', onchange: (e) => emergency = e.target.checked }), 'Emergency/last-minute available only'),
+        h('input', { type: 'number', min: 1, placeholder: 'Miles', value: radius, style: 'max-width:90px', oninput: (e) => radius = e.target.value }),
+        h('button', { type: 'button', class: 'secondary', title: 'Works worldwide — distance is measured using each talent\'s own set location. Talent who haven\'t set a location are always included regardless of radius.', onclick: useMyLocation }, Icon('pin', { size: 14 }), 'Search near me'),
+        locationStatus
+      )),
+    h('div', { class: 'filter-group' },
+      h('span', { class: 'filter-label' }, 'Rate & experience'),
+      h('div', { class: 'filter-row' },
+        h('select', { style: 'max-width:180px', onchange: (e) => { compensationPreference = e.target.value; doSearch(); } },
+          h('option', { value: '' }, 'Paid or volunteer'),
+          COMPENSATION_PREFS.map(([k, label]) => h('option', { value: k, selected: compensationPreference === k }, label))),
+        h('label', { class: 'filter-checkbox' },
+          h('input', { type: 'checkbox', onchange: (e) => { ownsEquipment = e.target.checked; doSearch(); } }), 'Owns their own equipment'),
+        h('input', { type: 'number', min: 0, placeholder: 'Min. years experience', value: minYearsExperience, style: 'max-width:160px', oninput: (e) => minYearsExperience = e.target.value,
+          onkeydown: (e) => { if (e.key === 'Enter') doSearch(); } })
+      )),
+    h('div', { class: 'filter-group', style: 'margin-top:4px' },
+      h('div', { class: 'filter-row' }, h('button', { onclick: doSearch }, Icon('search', { size: 15 }), 'Search')))
   );
   wrap.appendChild(searchRow);
 
@@ -1518,12 +1593,12 @@ function BrowseMusiciansPage() {
       CardPhoto(p.photoUrl, p.stageName || p.name),
       h('div', { class: 'photo-card-body' },
         h('div', { class: 'row between', style: 'gap:6px' }, h('h3', { style: 'margin:0' }, p.stageName || p.name),          p.emergencyAvailable ? h('span', { class: 'badge emergency' }, 'Emergency OK') : null),
-        h('p', { class: 'muted', style: 'margin:2px 0 0' }, [p.city, p.state, p.country].filter(Boolean).join(', ') || 'Location not set'),
-        h('p', { class: 'stars', style: 'margin:2px 0 0' }, stars(p.avgRating)),
+        h('p', { class: 'muted', style: 'margin:2px 0 0' }, LocationLine([p.city, p.state, p.country].filter(Boolean).join(', ') || 'Location not set')),
+        h('p', { style: 'margin:4px 0 0' }, StarRating(p.avgRating)),
         h('div', { class: 'pill-row', style: 'margin-top:10px' }, (p.instruments || []).slice(0, 4).map((i) => h('span', { class: 'pill' }, i))),
-        h('p', {}, `${money(p.hourlyRate)}/hr`, p.yearsExperience != null ? ` · ${p.yearsExperience} yr${p.yearsExperience === 1 ? '' : 's'} exp` : '', p.ownsEquipment ? ' · Owns equipment' : ''),
-        p.idVerified ? h('span', { class: 'badge' }, '✓ ID Verified') : null,
-        h('div', { style: 'margin-top:10px' }, h('button', { onclick: () => navigate('musicianDetail', { id: p.id }) }, 'View profile'))
+        h('p', { class: 'price-tag', style: 'margin-top:8px' }, h('span', { class: 'amount' }, `${money(p.hourlyRate)}/hr`), p.yearsExperience != null ? ` · ${p.yearsExperience} yr${p.yearsExperience === 1 ? '' : 's'} exp` : '', p.ownsEquipment ? ' · Owns equipment' : ''),
+        p.idVerified ? h('span', { class: 'badge' }, Icon('shield', { size: 11 }), 'ID Verified') : null,
+        h('div', { class: 'card-cta', style: 'margin-top:10px' }, h('button', { onclick: () => navigate('musicianDetail', { id: p.id }) }, 'View profile', Icon('chevronRight', { size: 14 })))
       )
     ));
   });
@@ -1540,21 +1615,21 @@ function MusicianDetailPage() {
   const wrap = h('div', {});
   wrap.appendChild(h('button', { class: 'secondary', onclick: () => navigate('home') }, '← Back to search'));
   wrap.appendChild(h('div', { class: 'card', style: 'margin-top:14px' },
-    h('div', { class: 'row', style: 'align-items:flex-start;gap:16px' },
+    h('div', { class: 'profile-hero' },
       Avatar(p.stageName || p.name, p.photoUrl, 'avatar-xl'),
-      h('div', { style: 'flex:1;min-width:0' },
+      h('div', { class: 'profile-id' },
         h('div', { class: 'row between' },
           h('h1', {}, p.stageName || p.name),
-          h('div', {}, p.idVerified ? h('span', { class: 'badge' }, '✓ ID Verified') : null,
-            p.emergencyAvailable ? h('span', { class: 'badge emergency' }, ' Emergency OK') : null)),
-        h('p', { class: 'muted' }, [p.city, p.state, p.country].filter(Boolean).join(', ') || 'Location not set'),
-        h('p', { class: 'stars' }, stars(p.avgRating), ` · ${p.reviewCount} review(s)`))),
-    h('p', {}, p.bio || 'No bio provided yet.'),
+          h('div', { class: 'row', style: 'gap:6px' }, p.idVerified ? h('span', { class: 'badge' }, Icon('shield', { size: 11 }), 'ID Verified') : null,
+            p.emergencyAvailable ? h('span', { class: 'badge emergency' }, Icon('bolt', { size: 11 }), 'Emergency OK') : null)),
+        h('p', { class: 'muted' }, LocationLine([p.city, p.state, p.country].filter(Boolean).join(', ') || 'Location not set')),
+        h('p', { style: 'margin-top:4px' }, StarRating(p.avgRating, p.reviewCount)))),
+    h('p', { style: 'margin-top:18px' }, p.bio || 'No bio provided yet.'),
     h('div', { class: 'pill-row' },
       (p.instruments || []).map((i) => h('span', { class: 'pill' }, p.skillLevels && p.skillLevels[i] ? `${i} (${skillLevelLabel(p.skillLevels[i])})` : i)),
       (p.genres || []).map((g) => h('span', { class: 'pill' }, g))),
-    h('h2', { style: 'margin-top:16px' }, `${money(p.hourlyRate)}/hr`),
-    h('div', { class: 'pill-row', style: 'margin-top:8px' },
+    h('p', { class: 'price-tag', style: 'margin-top:16px;font-size:20px' }, h('span', { class: 'amount' }, `${money(p.hourlyRate)}/hr`)),
+    h('div', { class: 'pill-row profile-stats' },
       p.yearsExperience != null ? h('span', { class: 'pill' }, `${p.yearsExperience} yr${p.yearsExperience === 1 ? '' : 's'} experience`) : null,
       h('span', { class: 'pill' }, compensationPrefLabel(p.compensationPreference)),
       p.travelRadiusMiles != null ? h('span', { class: 'pill' }, `Travels up to ${p.travelRadiusMiles} mi`) : null,
@@ -1593,15 +1668,15 @@ function MusicianDetailPage() {
         p.galleryUrls.map((g) => h('div', { class: 'gallery-thumb' },
           h('img', { src: g.url, alt: g.fileName || 'Gallery photo' }))))
     ) : null,
-    p.hasInsurance ? h('p', { class: 'muted' }, '🛡️ Self-reported liability insurance') : null,
+    p.hasInsurance ? h('p', { class: 'muted' }, Icon('shield', { size: 13 }), ' Self-reported liability insurance') : null,
     p.strikes > 0 ? h('p', { class: 'muted' }, `⚠️ ${p.strikes} no-show strike(s) on record`) : null,
-    h('div', { class: 'safety-notice' },
-      '⚠️ Before you hire: confirm this is really the person you think you\'re booking. Check their reviews, verify their identity, message them through Musician Connect first, and never send payment outside the platform. Report anything that feels off.'),
-    (state.user && state.user.role === 'client') ? h('div', { class: 'row', style: 'margin-top:14px' },
-      h('button', { onclick: () => openBookingModal(p) }, 'Request to hire'),
-      h('button', { class: 'secondary', onclick: () => toggleFavorite(p.id) }, 'Favorite'),
+    h('div', { class: 'safety-notice' }, Icon('warning', { size: 16, fill: 'currentColor' }),
+      h('span', {}, 'Before you hire: confirm this is really the person you think you\'re booking. Check their reviews, verify their identity, message them through Musician Connect first, and never send payment outside the platform. Report anything that feels off.')),
+    (state.user && state.user.role === 'client') ? h('div', { class: 'row profile-actions' },
+      h('button', { onclick: () => openBookingModal(p) }, Icon('calendar', { size: 15 }), 'Request to hire'),
+      h('button', { class: 'secondary', onclick: () => toggleFavorite(p.id) }, Icon('star', { size: 14 }), 'Favorite'),
       h('button', { class: 'secondary', onclick: () => openReportModal({ reportedMusicianProfileId: p.id }) }, 'Report')
-    ) : (!state.user ? h('p', { class: 'muted' }, h('a', { href: '#', onclick: (e) => { e.preventDefault(); navigate('login'); } }, 'Log in as a client'), ' to request booking.') : null)
+    ) : (!state.user ? h('p', { class: 'muted profile-actions' }, h('a', { href: '#', onclick: (e) => { e.preventDefault(); navigate('login'); } }, 'Log in as a client'), ' to request booking.') : null)
   ));
 
   if (detail.backups && detail.backups.length) {
@@ -1612,7 +1687,7 @@ function MusicianDetailPage() {
   }
 
   wrap.appendChild(h('div', { class: 'card' }, h('h2', {}, 'Reviews'),
-    detail.reviews.length ? detail.reviews.map((r) => h('div', { style: 'padding:8px 0;border-bottom:1px solid var(--border)' },
+    detail.reviews.length ? detail.reviews.map((r) => h('div', { class: 'review-item' },
       h('div', { class: 'stars' }, '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating)),
       h('p', {}, r.comment || ''), h('p', { class: 'muted' }, `— ${r.clientName}`)))
       : h('p', { class: 'muted' }, 'No reviews yet.')));
@@ -1866,7 +1941,7 @@ function BookingCard(booking, viewerRole) {
 
   return h('div', { class: 'card' },
     h('div', { class: 'row between' },
-      h('h3', {}, `${booking.eventDate}${booking.eventTime ? ' · ' + booking.eventTime : ''}`),
+      h('h3', { class: 'row', style: 'gap:7px;margin:0' }, Icon('calendar', { size: 15 }), `${booking.eventDate}${booking.eventTime ? ' · ' + booking.eventTime : ''}`),
       h('span', { class: `badge ${booking.status}` }, statusLabel(booking.status))),
     booking.isEmergency ? h('span', { class: 'badge emergency' }, 'EMERGENCY') : null,
     booking.isGroup ? h('span', { class: 'badge' }, 'GROUP') : null,
@@ -1936,7 +2011,7 @@ async function loadClientDashboardData() {
 function ClientDashboardPage() {
   const tab = state.params.tab || 'bookings';
   const wrap = h('div', {});
-  wrap.appendChild(h('h1', {}, 'My Dashboard'));
+  wrap.appendChild(DashboardHeader('Client'));
   wrap.appendChild(Tabs([
     ['bookings', 'My Bookings'], ['rentals', 'My Rentals'], ['jobs', 'My Job Postings'], ['favorites', 'Favorites'],
   ], tab, (t) => { state.params.tab = t; render(); }));
@@ -1966,6 +2041,19 @@ function ClientDashboardPage() {
 function Tabs(items, active, onSelect) {
   return h('div', { class: 'tabs' }, items.map(([key, label]) =>
     h('button', { class: active === key ? 'active' : '', onclick: () => onSelect(key) }, label)));
+}
+
+// Shared dashboard masthead (avatar + name + role) used by the client,
+// musician and equipment-owner dashboards — purely presentational, sits
+// above each page's existing Tabs()/content.
+function DashboardHeader(roleLabel) {
+  const u = state.user || {};
+  const photoUrl = (state.musicianProfile && state.musicianProfile.photoUrl) || (state.equipmentOwnerProfile && state.equipmentOwnerProfile.photoUrl) || null;
+  return h('div', { class: 'dashboard-header' },
+    Avatar(u.name, photoUrl, 'avatar-md'),
+    h('div', { class: 'dh-text' },
+      h('div', { class: 'dh-role' }, roleLabel),
+      h('h1', {}, `Welcome back, ${(u.name || '').split(' ')[0] || 'there'}`)));
 }
 
 /* ================= ACCOUNT SETTINGS ================= */
@@ -2040,7 +2128,7 @@ function RentalCard(r, viewerRole) {
 
   return h('div', { class: 'card' },
     h('div', { class: 'row between' },
-      h('h3', {}, `${r.startDate} → ${r.endDate} (${r.days} day${r.days > 1 ? 's' : ''})`),
+      h('h3', { class: 'row', style: 'gap:7px;margin:0' }, Icon('calendar', { size: 15 }), `${r.startDate} → ${r.endDate} (${r.days} day${r.days > 1 ? 's' : ''})`),
       h('span', { class: `badge ${r.status}` }, statusLabel(r.status))),
     h('p', {}, `${money(r.dailyRate)}/day — rental ${money(r.rentalFee)} + service fee ${money(r.serviceFee)} + refundable deposit ${money(r.deposit)} = total ${money(r.total)}`),
     paymentStatusLine(r.paymentStatus),
@@ -2060,7 +2148,7 @@ async function loadMusicianDashboardData() {
 function MusicianDashboardPage() {
   const tab = state.params.tab || 'profile';
   const wrap = h('div', {});
-  wrap.appendChild(h('h1', {}, 'My Dashboard'));
+  wrap.appendChild(DashboardHeader('Musician'));
   wrap.appendChild(Tabs([['profile', 'My Profile'], ['payments', 'Payments'], ['bookings', 'Incoming Bookings'], ['jobResponses', 'Job Responses']], tab, (t) => { state.params.tab = t; render(); }));
 
   if (tab === 'profile') wrap.appendChild(MusicianProfileForm());
@@ -2247,7 +2335,7 @@ function MusicianProfileForm() {
       } catch (err) { showBanner('error', err.message); }
     } },
       h('h2', {}, 'Edit profile'),
-      p.idVerified ? h('span', { class: 'badge' }, '✓ ID Verified') :
+      p.idVerified ? h('span', { class: 'badge' }, Icon('shield', { size: 11 }), 'ID Verified') :
         h('button', { type: 'button', class: 'secondary', onclick: async () => { const d = await api('POST', '/api/musicians/verify-id'); state.musicianProfile = d.profile; render(); showBanner('success', 'ID verified (demo).'); } }, 'Verify my ID (demo)'),
       !v.photoUrl ? h('div', { class: 'nudge-banner' }, '📸 Add a profile photo — profiles with a real photo get noticed first in search and feel far more trustworthy to clients.') : null,
       h('label', {}, 'Profile photo — shown on your card in search results and at the top of your profile'),
@@ -2432,7 +2520,7 @@ async function loadOwnerDashboardData() {
 function OwnerDashboardPage() {
   const tab = state.params.tab || 'profile';
   const wrap = h('div', {});
-  wrap.appendChild(h('h1', {}, 'My Dashboard'));
+  wrap.appendChild(DashboardHeader('Equipment Owner'));
   wrap.appendChild(Tabs([['profile', 'My Profile'], ['payments', 'Payments'], ['listings', 'My Listings'], ['rentals', 'Incoming Rentals']], tab, (t) => { state.params.tab = t; render(); }));
 
   if (tab === 'profile') wrap.appendChild(OwnerProfileForm());
@@ -2493,7 +2581,7 @@ function OwnerProfileForm() {
       } catch (err) { showBanner('error', err.message); }
     } },
       h('h2', {}, 'Edit business profile'),
-      p.idVerified ? h('span', { class: 'badge' }, '✓ ID Verified') :
+      p.idVerified ? h('span', { class: 'badge' }, Icon('shield', { size: 11 }), 'ID Verified') :
         h('button', { type: 'button', class: 'secondary', onclick: async () => { await api('POST', '/api/equipment-owner/verify-id'); state.equipmentOwnerProfile.idVerified = true; render(); showBanner('success', 'ID verified (demo).'); } }, 'Verify my ID (demo)'),
       !v.photoUrl ? h('div', { class: 'nudge-banner' }, '📸 Add a profile photo — listings from a verified, recognizable business get more rental requests.') : null,
       h('label', {}, 'Profile photo — shown on your listings'),
@@ -2563,7 +2651,7 @@ function EquipmentBrowsePage() {
   let category = '', maxDaily = '', q = state.params.q || '';
   const wrap = h('div', {});
   wrap.appendChild(Hero('🎧', 'Rent equipment', 'Speakers, microphones, drum kits, DJ gear, lighting, and more.'));
-  wrap.appendChild(h('div', { class: 'card row' },
+  wrap.appendChild(h('div', { class: 'card search-panel' }, h('div', { class: 'filter-row' },
     h('input', { placeholder: 'Search equipment...', value: q, style: 'flex:1;min-width:200px', oninput: (e) => q = e.target.value }),
     h('input', { placeholder: 'Category', style: 'max-width:160px', oninput: (e) => category = e.target.value }),
     h('input', { placeholder: 'Max $/day', type: 'number', style: 'max-width:120px', oninput: (e) => maxDaily = e.target.value }),
@@ -2573,7 +2661,7 @@ function EquipmentBrowsePage() {
       state.params.q = q;
       state.params.qs = qs.toString() ? `?${qs}` : '';
       loadPageData();
-    } }, 'Search')));
+    } }, Icon('search', { size: 15 }), 'Search'))));
 
   const grid = h('div', { class: 'grid' });
   if (!state.equipmentList.length) grid.appendChild(h('div', { class: 'empty-state' }, 'No equipment found.'));
@@ -2582,10 +2670,10 @@ function EquipmentBrowsePage() {
       h('div', { class: 'row between' }, h('h3', {}, eq.title), h('span', { class: 'badge' }, eq.category)),
       h('div', { class: 'row', style: 'align-items:center;gap:8px;margin:2px 0' },
         Avatar(eq.ownerBusinessName, eq.ownerPhotoUrl, 'avatar-sm'),
-        h('span', { class: 'muted' }, [eq.ownerCity, eq.ownerState, eq.ownerCountry].filter(Boolean).join(', ') || eq.ownerBusinessName)),
-      h('p', {}, `${money(eq.dailyRate)}/day`),
+        h('span', { class: 'muted' }, LocationLine([eq.ownerCity, eq.ownerState, eq.ownerCountry].filter(Boolean).join(', ') || eq.ownerBusinessName))),
+      h('p', { class: 'price-tag' }, h('span', { class: 'amount' }, `${money(eq.dailyRate)}/day`)),
       h('p', { class: 'muted' }, `Refundable deposit: ${money(eq.securityDeposit)}`),
-      h('button', { onclick: () => navigate('equipmentDetail', { id: eq.id }) }, 'View & request')));
+      h('div', { class: 'card-cta' }, h('button', { onclick: () => navigate('equipmentDetail', { id: eq.id }) }, 'View & request', Icon('chevronRight', { size: 14 })))));
   });
   wrap.appendChild(grid);
   return wrap;
@@ -2701,12 +2789,12 @@ function JobCard(job, opts) {
       h('h3', {}, job.title),
       h('span', { class: `badge ${job.status}` }, statusLabel(job.status))),
     h('p', { class: 'muted', style: 'margin:2px 0 0' },
-      `${job.eventDate}${job.eventTime ? ' · ' + job.eventTime : ''}`),
-    h('p', { class: 'muted', style: 'margin:2px 0 0' }, [job.city, job.state, job.country].filter(Boolean).join(', ') || 'Location not set'),
+      Icon('calendar', { size: 12 }), ` ${job.eventDate}${job.eventTime ? ' · ' + job.eventTime : ''}`),
+    h('p', { class: 'muted', style: 'margin:2px 0 0' }, LocationLine([job.city, job.state, job.country].filter(Boolean).join(', ') || 'Location not set')),
     h('div', { class: 'pill-row', style: 'margin-top:8px' },
       job.category ? h('span', { class: 'pill' }, job.category) : null,
       job.eventType ? h('span', { class: 'pill' }, eventTypeLabel(job.eventType)) : null),
-    job.payRate ? h('p', {}, job.payRate) : null,
+    job.payRate ? h('p', { class: 'price-tag' }, h('span', { class: 'amount' }, job.payRate)) : null,
     job.clientName ? h('p', { class: 'muted' }, `Posted by ${job.clientName}`) : null,
     opts.footer || null);
 }
@@ -2736,27 +2824,31 @@ function BrowseJobsPage() {
     loadPageData();
   }
 
-  wrap.appendChild(h('div', { class: 'card' },
-    h('div', { class: 'row' },
-      h('input', { placeholder: 'Search job postings (title, category, location)...', value: q, style: 'flex:2;min-width:240px',
-        oninput: (e) => q = e.target.value, onkeydown: (e) => { if (e.key === 'Enter') doSearch(); } }),
-      h('select', { style: 'max-width:200px', onchange: (e) => { category = e.target.value; doSearch(); } },
-        h('option', { value: '' }, 'Any role/category'),
-        TALENT_CATEGORY_GROUPS.map(([group, opts]) => h('optgroup', { label: group },
-          opts.map((o) => h('option', { value: o, selected: category === o }, o))))),
-      h('select', { style: 'max-width:200px', onchange: (e) => { eventType = e.target.value; doSearch(); } },
-        h('option', { value: '' }, 'Any event type'),
-        EVENT_TYPES.map(([k, label]) => h('option', { value: k, selected: eventType === k }, label)))
-    ),
-    h('div', { class: 'row', style: 'margin-top:10px' },
-      h('input', { placeholder: 'City', value: city, style: 'max-width:160px', oninput: (e) => city = e.target.value,
-        onkeydown: (e) => { if (e.key === 'Enter') doSearch(); } }),
-      h('input', { placeholder: 'State / region', value: stateCode, style: 'max-width:160px', oninput: (e) => stateCode = e.target.value,
-        onkeydown: (e) => { if (e.key === 'Enter') doSearch(); } }),
-      h('input', { placeholder: 'Country', value: country, style: 'max-width:160px', oninput: (e) => country = e.target.value,
-        onkeydown: (e) => { if (e.key === 'Enter') doSearch(); } }),
-      h('button', { onclick: doSearch }, 'Search')
-    )
+  wrap.appendChild(h('div', { class: 'card search-panel' },
+    h('div', { class: 'filter-group' },
+      h('span', { class: 'filter-label' }, 'Keywords & role'),
+      h('div', { class: 'filter-row' },
+        h('input', { placeholder: 'Search job postings (title, category, location)...', value: q, style: 'flex:2;min-width:240px',
+          oninput: (e) => q = e.target.value, onkeydown: (e) => { if (e.key === 'Enter') doSearch(); } }),
+        h('select', { style: 'max-width:200px', onchange: (e) => { category = e.target.value; doSearch(); } },
+          h('option', { value: '' }, 'Any role/category'),
+          TALENT_CATEGORY_GROUPS.map(([group, opts]) => h('optgroup', { label: group },
+            opts.map((o) => h('option', { value: o, selected: category === o }, o))))),
+        h('select', { style: 'max-width:200px', onchange: (e) => { eventType = e.target.value; doSearch(); } },
+          h('option', { value: '' }, 'Any event type'),
+          EVENT_TYPES.map(([k, label]) => h('option', { value: k, selected: eventType === k }, label)))
+      )),
+    h('div', { class: 'filter-group' },
+      h('span', { class: 'filter-label' }, Icon('pin', { size: 12 }), ' Location'),
+      h('div', { class: 'filter-row' },
+        h('input', { placeholder: 'City', value: city, style: 'max-width:160px', oninput: (e) => city = e.target.value,
+          onkeydown: (e) => { if (e.key === 'Enter') doSearch(); } }),
+        h('input', { placeholder: 'State / region', value: stateCode, style: 'max-width:160px', oninput: (e) => stateCode = e.target.value,
+          onkeydown: (e) => { if (e.key === 'Enter') doSearch(); } }),
+        h('input', { placeholder: 'Country', value: country, style: 'max-width:160px', oninput: (e) => country = e.target.value,
+          onkeydown: (e) => { if (e.key === 'Enter') doSearch(); } }),
+        h('button', { onclick: doSearch }, Icon('search', { size: 15 }), 'Search')
+      ))
   ));
 
   const grid = h('div', { class: 'grid' });
@@ -2930,7 +3022,7 @@ function MusicianJobResponsesSection() {
 /* ================= NOTIFICATIONS ================= */
 function NotificationsPage() {
   const wrap = h('div', {});
-  wrap.appendChild(h('div', { class: 'row between' }, h('h1', {}, 'Notifications'),
+  wrap.appendChild(h('div', { class: 'row between' }, h('h1', { class: 'row', style: 'gap:10px' }, Icon('bell', { size: 24 }), 'Notifications'),
     state.notifications.some((n) => !n.read) ? h('button', { class: 'secondary', onclick: async () => { await api('POST', '/api/notifications/read-all'); loadPageData(); } }, 'Mark all read') : null));
   wrap.appendChild(h('div', { class: 'card' }, state.notifications.length
     ? state.notifications.map((n) => h('div', { class: `notif-item ${n.read ? '' : 'unread'}`, onclick: async () => { if (!n.read) { await api('POST', `/api/notifications/${n.id}/read`); loadPageData(); } } },
