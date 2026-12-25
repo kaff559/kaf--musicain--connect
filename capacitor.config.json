@@ -4,14 +4,14 @@
   "webDir": "public",
   "bundledWebRuntime": false,
   "server": {
-    "url": "https://kaf-musicain-connect-2.onrender.com",
+    "url": "https://kafmusicianconnect.com",
     "cleartext": false
   },
-  "backgroundColor": "#0a1128",
+  "backgroundColor": "#081426",
   "ios": {
-    "backgroundColor": "#0a1128"
+    "backgroundColor": "#081426"
   },
   "android": {
-    "backgroundColor": "#0a1128"
+    "backgroundColor": "#081426"
   }
 }

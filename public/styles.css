@@ -94,16 +94,17 @@ header.topbar {
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
   position: sticky; top: 0; z-index: 10;
+  padding-top: env(safe-area-inset-top, 0px);
 }
 header.topbar .container { display: flex; align-items: center; justify-content: space-between; height: 64px; }
 .brand {
-  font-size: 20px; font-weight: 800; cursor: pointer;
+  font-size: 1.4rem; font-weight: 800; cursor: pointer;
   font-family: var(--font-display);
   letter-spacing: -.01em;
   color: var(--text-strong);
 }
 .nav-links { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.nav-links button { background: transparent; color: var(--text); font-weight: 500; padding: 8px 12px; }
+.nav-links button { background: transparent; color: var(--text); font-weight: 500; font-size: 1rem; padding: 0.6rem 1rem; }
 .nav-links button:hover { background: var(--card-hover); filter: none; }
 .nav-links button.active { background: var(--card-hover); color: var(--primary-light); }
 main { padding: 28px 0 60px; }
@@ -601,6 +602,7 @@ footer.appfoot .footer-slogan { margin-top: 6px; font-style: italic; }
 .category-tile p { color: var(--muted); }
 .category-tile .cat-explore { color: var(--primary-light); margin-top: 10px; }
 .category-tile:hover { transform: translateY(-3px); filter: none; border-color: var(--border-strong); }
+
 .cat-drums { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20200%22%20preserveAspectRatio%3D%22xMidYMid%20slice%22%20role%3D%22img%22%20aria-label%3D%22Drums%20and%20percussion%22%3E%20%3Ctitle%3EDrums%20and%20percussion%3C%2Ftitle%3E%20%3Crect%20width%3D%22320%22%20height%3D%22200%22%20fill%3D%22%238a4d05%22%2F%3E%20%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fbf8f3%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%20%20%3Ccircle%20cx%3D%22160%22%20cy%3D%22132%22%20r%3D%2250%22%2F%3E%20%20%3Ccircle%20cx%3D%22160%22%20cy%3D%22132%22%20r%3D%2217%22%20fill%3D%22%23fbf8f3%22%20stroke%3D%22none%22%2F%3E%20%20%3Ccircle%20cx%3D%2272%22%20cy%3D%2292%22%20r%3D%2228%22%2F%3E%20%20%3Ccircle%20cx%3D%22248%22%20cy%3D%2292%22%20r%3D%2228%22%2F%3E%20%20%3Cellipse%20cx%3D%22160%22%20cy%3D%2244%22%20rx%3D%2246%22%20ry%3D%229%22%2F%3E%20%20%3Cpath%20d%3D%22M160%2053v22%22%2F%3E%20%3C%2Fg%3E%3C%2Fsvg%3E"); }
 .cat-guitar { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20200%22%20preserveAspectRatio%3D%22xMidYMid%20slice%22%20role%3D%22img%22%20aria-label%3D%22Guitar%20and%20bass%22%3E%20%3Ctitle%3EGuitar%20and%20bass%3C%2Ftitle%3E%20%3Crect%20width%3D%22320%22%20height%3D%22200%22%20fill%3D%22%231b5a86%22%2F%3E%20%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fbf8f3%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%20%20%3Cpath%20d%3D%22M160%2068c40%200%2052%2016%2052%2034%200%2016-24%2018-24%2030%200%2014%2028%2018%2028%2032%200%2016-24%2024-56%2024s-56-8-56-24c0-14%2028-18%2028-32%200-12-24-14-24-30%200-18%2012-34%2052-34z%22%2F%3E%20%20%3Ccircle%20cx%3D%22160%22%20cy%3D%22108%22%20r%3D%2212%22%2F%3E%20%20%3Cpath%20d%3D%22M160%2068V32%22%2F%3E%20%20%3Crect%20x%3D%22146%22%20y%3D%2214%22%20width%3D%2228%22%20height%3D%2218%22%20rx%3D%226%22%2F%3E%20%20%3Crect%20x%3D%22134%22%20y%3D%22150%22%20width%3D%2252%22%20height%3D%2212%22%20rx%3D%226%22%2F%3E%20%3C%2Fg%3E%3C%2Fsvg%3E"); }
 .cat-vocals { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20200%22%20preserveAspectRatio%3D%22xMidYMid%20slice%22%20role%3D%22img%22%20aria-label%3D%22Vocals%22%3E%20%3Ctitle%3EVocals%3C%2Ftitle%3E%20%3Crect%20width%3D%22320%22%20height%3D%22200%22%20fill%3D%22%230f5d50%22%2F%3E%20%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fbf8f3%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%20%20%3Crect%20x%3D%22138%22%20y%3D%2230%22%20width%3D%2244%22%20height%3D%2282%22%20rx%3D%2222%22%2F%3E%20%20%3Cpath%20d%3D%22M114%2092a46%2046%200%200%200%2092%200%22%2F%3E%20%20%3Cpath%20d%3D%22M160%20138v28%22%2F%3E%20%20%3Cpath%20d%3D%22M132%20172h56%22%2F%3E%20%20%3Cpath%20d%3D%22M148%2052h24M148%2070h24%22%2F%3E%20%3C%2Fg%3E%3C%2Fsvg%3E"); }
@@ -658,3 +660,204 @@ footer.appfoot .footer-slogan { margin-top: 6px; font-style: italic; }
 .cat-dj-photo::before { background-image: url('/images/categories/djs.jpg'); background-position: center 35%; }
 .cat-mc-photo::before { background-image: url('/images/categories/mcs-hosts.jpg'); background-position: center 30%; }
 .cat-horns-photo::before { background-image: url('/images/categories/horns-woodwinds.jpg'); background-position: center 25%; }
+
+
+/* ================================================================
+   MUSICIAN CONNECT — PREMIUM NAVY / GOLD REFRESH (December 2026)
+   Visual-only overrides: existing app structure, routes and workflows
+   are intentionally preserved.
+   ================================================================ */
+:root {
+  --primary: #e8b84f;
+  --primary-light: #f3cf7a;
+  --primary-dark: #bd8b2e;
+  --on-primary: #101a2a;
+  --accent: #65c7bd;
+  --accent-text: #8bd9d1;
+  --pink: #f4cc78;
+  --cyan: #8bd9d1;
+  --bg: #081426;
+  --bg2: #0b1a2d;
+  --card: #10223a;
+  --card-hover: #18314f;
+  --text: #e8eef6;
+  --text-strong: #ffffff;
+  --muted: #a7b5c8;
+  --border: #263b55;
+  --border-strong: #526b88;
+  --focus-ring: #f3cf7a;
+  --radius: 14px;
+}
+html { color-scheme: dark; }
+body {
+  background:
+    radial-gradient(ellipse at 50% -20%, rgba(33, 72, 112, .22), transparent 48%),
+    var(--bg);
+  color: var(--text);
+}
+header.topbar {
+  background: rgba(7, 19, 35, .94);
+  border-bottom: 1px solid rgba(132, 158, 188, .18);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .18);
+}
+header.topbar .container { min-height: 72px; }
+.brand {
+  color: #fff;
+  font-size: 1.32rem;
+  letter-spacing: -.035em;
+  white-space: nowrap;
+}
+.nav-links { gap: 5px; }
+.nav-links button {
+  border-radius: 999px;
+  color: #c7d3e2;
+  font-size: .91rem;
+  padding: .62rem .92rem;
+  transition: color .18s ease, background .18s ease, border-color .18s ease;
+}
+.nav-links button:hover,
+.nav-links button.active {
+  color: var(--primary-light);
+  background: rgba(232, 184, 79, .10);
+}
+.nav-links button.secondary {
+  border: 1px solid rgba(232, 184, 79, .45);
+  color: var(--primary-light);
+}
+button {
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .16);
+  font-weight: 700;
+}
+button:hover { background: #f3cf7a; }
+button.secondary {
+  color: var(--primary-light);
+  border: 1px solid var(--border-strong);
+  box-shadow: none;
+}
+input, select, textarea {
+  background: #09182a;
+  border-color: #2b425e;
+  border-radius: 10px;
+  min-height: 44px;
+}
+input:focus, select:focus, textarea:focus {
+  outline: 2px solid rgba(243, 207, 122, .65);
+  border-color: var(--primary-light);
+}
+.card {
+  background: linear-gradient(155deg, rgba(19, 43, 70, .98), rgba(13, 31, 52, .98));
+  border-color: rgba(132, 158, 188, .20);
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .20);
+}
+.card.photo-card { transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
+.card.photo-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(232, 184, 79, .48);
+  box-shadow: 0 16px 34px rgba(0, 0, 0, .28);
+}
+.card-photo { height: 188px; }
+.photo-card-body { padding: 18px; }
+.pill {
+  background: rgba(6, 18, 33, .72);
+  border-color: rgba(132, 158, 188, .22);
+  color: #dce6f1;
+}
+.badge {
+  background: rgba(232, 184, 79, .13);
+  color: var(--primary-light);
+}
+.gradient-surface {
+  background-color: #09182a;
+  background-image:
+    radial-gradient(circle at 14% 18%, rgba(232, 184, 79, .16) 0, transparent 31%),
+    radial-gradient(circle at 84% 8%, rgba(64, 119, 174, .25) 0, transparent 34%),
+    radial-gradient(circle at 50% 110%, rgba(34, 91, 113, .25) 0, transparent 42%),
+    linear-gradient(125deg, #071426 0%, #102744 58%, #173654 100%);
+}
+.hero.stage-hero {
+  min-height: 360px;
+  padding: 76px 20px 66px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid rgba(232, 184, 79, .18);
+}
+.hero.stage-hero .container { max-width: 820px; }
+.hero.stage-hero h1 {
+  max-width: 780px;
+  margin: 0 auto 16px;
+  font-size: clamp(2.25rem, 5vw, 3.65rem);
+  line-height: 1.04;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+.hero.stage-hero p {
+  max-width: 650px;
+  margin: 0 auto;
+  color: #d4dfec;
+  font-size: 1.04rem;
+  line-height: 1.65;
+}
+.hero .music-note { color: var(--primary-light); }
+/* Keep the existing stage artwork, but lower its intensity so the message
+   and search controls remain the visual focus. */
+.stage-glow { opacity: .34; }
+.fog { opacity: .22; }
+.beam-rig-up, .beam-rig-title { opacity: .42; }
+.vinyl-wrap, .tonearm { opacity: .48; }
+.keys-glow, .light-sweep { opacity: .24; }
+.equalizer { opacity: .48; }
+.piano-strip { opacity: .35; }
+.category-tile {
+  border-radius: 15px;
+  border-color: rgba(132, 158, 188, .22);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .18);
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.category-tile:hover {
+  border-color: rgba(232, 184, 79, .58);
+  box-shadow: 0 14px 28px rgba(0, 0, 0, .28);
+}
+.category-tile h3 { text-shadow: 0 2px 12px rgba(0, 0, 0, .35); }
+footer.appfoot { color: #93a5bb; }
+footer.appfoot .footer-link { color: var(--primary-light); }
+
+@media (max-width: 640px) {
+  header.topbar .container {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding-top: 10px;
+    padding-bottom: 8px;
+  }
+  .brand { font-size: 1.12rem; }
+  .nav-links {
+    width: 100%;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0 0 4px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .nav-links::-webkit-scrollbar { display: none; }
+  .nav-links button { flex: 0 0 auto; font-size: 13px; padding: 8px 11px; }
+  .hero.stage-hero { min-height: 310px; padding: 54px 14px 46px; }
+  .hero.stage-hero h1 { font-size: clamp(1.85rem, 8vw, 2.5rem); }
+  .hero.stage-hero p { font-size: .92rem; }
+  .vinyl-wrap, .tonearm { opacity: .22; }
+  .category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .category-tile { padding: 160px 12px 14px; background-size: 100% 148px; }
+  .cat-drums-photo::before, .cat-keys-photo::before, .cat-mixing-photo::before,
+  .cat-guitar-photo::before, .cat-vocals-photo::before, .cat-bass-photo::before,
+  .cat-dj-photo::before, .cat-mc-photo::before, .cat-horns-photo::before { height: 148px; }
+  .category-tile h3 { font-size: 16px; }
+  .category-tile p { font-size: 12px; }
+}
+@media (max-width: 380px) {
+  .category-grid { grid-template-columns: 1fr; }
+}

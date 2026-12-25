@@ -2,7 +2,7 @@
   "appId": "com.kafmusicianconnect.app",
   "appName": "Kaf Musician Connect",
   "webDir": "www",
-  "backgroundColor": "#0a1128",
+  "backgroundColor": "#081426",
   "server": {
     "url": "https://kafmusicianconnect.com",
     "androidScheme": "https",
@@ -10,10 +10,10 @@
   },
   "ios": {
     "contentInset": "always",
-    "backgroundColor": "#0a1128"
+    "backgroundColor": "#081426"
   },
   "android": {
-    "backgroundColor": "#0a1128",
+    "backgroundColor": "#081426",
     "allowMixedContent": false
   },
   "plugins": {
