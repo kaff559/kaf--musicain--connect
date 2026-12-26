@@ -79,6 +79,7 @@ function serializeMusicianProfile(p) {
     emergencyAvailable: !!p.emergency_available,
     hasInsurance: !!p.has_insurance,
     idVerified: !!p.id_verified,
+    idVerificationStatus: p.id_verification_status || 'unverified',
     backupForProfileId: p.backup_for_profile_id,
     strikes: p.strikes,
     mediaUrls: parseJsonSafe(p.media_urls, []),

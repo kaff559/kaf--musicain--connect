@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const db = require('../db');
 const { HttpError } = require('../lib/router');
 const { requireRole, requireConsentCleared, serializeMusicianProfile, parseJsonSafe } = require('../lib/helpers');
+const stripeIdentity = require('../lib/stripe-identity');
 
 // Demo files (short audio/video clips musicians upload from their dashboard)
 // live on the same persistent disk as the SQLite database — see DEPLOY.md.
@@ -117,6 +118,14 @@ function parseSmartQuery(q) {
 }
 
 function register(router) {
+  // Lets the frontend know whether real Stripe Identity verification is
+  // configured, so the "Verify my ID" buttons (both here and in
+  // server/routes/equipment.js's equivalent profile) can show the real
+  // flow vs. the "(demo)" one — same pattern as /api/paypal/public-config.
+  router.get('/api/identity/public-config', async () => {
+    return { configured: stripeIdentity.isConfigured() };
+  });
+
   router.get('/api/musicians', async (ctx) => {
     const q = ctx.query.q || ctx.query.query || '';
     const explicitMaxRate = ctx.query.maxRate ? parseFloat(ctx.query.maxRate) : null;
@@ -440,14 +449,28 @@ function register(router) {
     return { profile: serializeMusicianProfile(updated) };
   });
 
-  // Simulated ID verification (demo only, mirrors the static prototype's
-  // "verify" toggle — no real identity provider involved).
-  router.post('/api/musicians/verify-id', async (ctx) => {
+  // Real ID verification via Stripe Identity (server/lib/stripe-identity.js),
+  // with a "(demo)" fallback when STRIPE_SECRET_KEY isn't configured — see
+  // that file's header comment. The actual id_verified flip happens in
+  // server/routes/webhooks.js once Stripe confirms the result; this just
+  // starts a session (or, in demo mode, completes instantly like before).
+  router.post('/api/musicians/verify-id/start', async (ctx) => {
     const user = requireRole(ctx, 'musician');
     const p = db.prepare('SELECT * FROM musician_profiles WHERE user_id = ?').get(user.id);
     if (!p) throw new HttpError(404, 'Profile not found');
-    db.prepare('UPDATE musician_profiles SET id_verified = 1 WHERE id = ?').run(p.id);
-    return { profile: serializeMusicianProfile(db.prepare('SELECT * FROM musician_profiles WHERE id = ?').get(p.id)) };
+    const proto = ctx.req.headers['x-forwarded-proto'] || 'http';
+    const origin = `${proto}://${ctx.req.headers.host}`;
+    const session = await stripeIdentity.createVerificationSession({
+      subjectType: 'musician',
+      subjectProfileId: p.id,
+      returnUrl: `${origin}/?idVerifyReturn=musician`,
+    });
+    if (session.demo) {
+      db.prepare("UPDATE musician_profiles SET id_verified = 1, id_verification_status = 'verified', id_verification_session_id = ? WHERE id = ?").run(session.id, p.id);
+      return { demo: true, profile: serializeMusicianProfile(db.prepare('SELECT * FROM musician_profiles WHERE id = ?').get(p.id)) };
+    }
+    db.prepare("UPDATE musician_profiles SET id_verification_status = 'pending', id_verification_session_id = ? WHERE id = ?").run(session.id, p.id);
+    return { demo: false, url: session.url };
   });
 }
 

@@ -360,4 +360,22 @@ ensureColumn('rentals', 'payment_status', "payment_status TEXT NOT NULL DEFAULT 
 ensureColumn('rentals', 'transfer_id', 'transfer_id TEXT');
 ensureColumn('rentals', 'deposit_refund_id', 'deposit_refund_id TEXT');
 
+// --- Real ID verification (Stripe Identity) ------------------------------
+// id_verified (above, in the CREATE TABLE) stays the single boolean the rest
+// of the app already reads (badges, search, etc.) — it still only flips to
+// 1 once a verification is actually confirmed, now by the Stripe webhook in
+// server/routes/webhooks.js instead of the old instant demo toggle.
+// id_verification_status gives the profile owner a clearer in-between state
+// to show in the UI than a bare boolean: 'unverified' (never started) ->
+// 'pending' (session created, waiting on the user/Stripe) -> 'verified' or
+// 'failed'. id_verification_session_id is the in-flight Stripe
+// VerificationSession id, kept so a webhook event can be matched back to
+// the right profile even though Stripe's own metadata already carries the
+// profile id too (belt and suspenders, and lets the server reject a stale
+// webhook for a session that's since been superseded by a newer attempt).
+ensureColumn('musician_profiles', 'id_verification_status', "id_verification_status TEXT NOT NULL DEFAULT 'unverified'");
+ensureColumn('musician_profiles', 'id_verification_session_id', 'id_verification_session_id TEXT');
+ensureColumn('equipment_owner_profiles', 'id_verification_status', "id_verification_status TEXT NOT NULL DEFAULT 'unverified'");
+ensureColumn('equipment_owner_profiles', 'id_verification_session_id', 'id_verification_session_id TEXT');
+
 module.exports = db;

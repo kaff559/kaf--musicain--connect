@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const db = require('../db');
 const { HttpError } = require('../lib/router');
 const { requireRole, requireConsentCleared, equipmentOwnerProfileForUser, serializeEquipment, parseJsonSafe } = require('../lib/helpers');
+const stripeIdentity = require('../lib/stripe-identity');
 
 // Profile pictures for equipment-owner business accounts — same approach and
 // disk location as musician profile photos (server/routes/musicians.js).
@@ -20,6 +21,7 @@ function serializeOwnerProfile(p) {
   return {
     id: p.id, businessName: p.business_name, bio: p.bio, city: p.city, state: p.state,
     country: p.country, photoUrl: p.photo_url || null, idVerified: !!p.id_verified,
+    idVerificationStatus: p.id_verification_status || 'unverified',
     paypalConnected: !!p.paypal_email,
   };
 }
@@ -78,12 +80,26 @@ function register(router) {
     return { profile: serializeOwnerProfile(updated) };
   });
 
-  router.post('/api/equipment-owner/verify-id', async (ctx) => {
+  // Real ID verification via Stripe Identity — see the matching endpoint in
+  // server/routes/musicians.js for the full explanation; same demo-mode
+  // fallback, same webhook-confirms-the-result design.
+  router.post('/api/equipment-owner/verify-id/start', async (ctx) => {
     const user = requireRole(ctx, 'equipment_owner');
     const p = equipmentOwnerProfileForUser(user.id);
     if (!p) throw new HttpError(404, 'Profile not found');
-    db.prepare('UPDATE equipment_owner_profiles SET id_verified = 1 WHERE id = ?').run(p.id);
-    return { ok: true };
+    const proto = ctx.req.headers['x-forwarded-proto'] || 'http';
+    const origin = `${proto}://${ctx.req.headers.host}`;
+    const session = await stripeIdentity.createVerificationSession({
+      subjectType: 'equipment_owner',
+      subjectProfileId: p.id,
+      returnUrl: `${origin}/?idVerifyReturn=equipment_owner`,
+    });
+    if (session.demo) {
+      db.prepare("UPDATE equipment_owner_profiles SET id_verified = 1, id_verification_status = 'verified', id_verification_session_id = ? WHERE id = ?").run(session.id, p.id);
+      return { demo: true, profile: serializeOwnerProfile(equipmentOwnerProfileForUser(user.id)) };
+    }
+    db.prepare("UPDATE equipment_owner_profiles SET id_verification_status = 'pending', id_verification_session_id = ? WHERE id = ?").run(session.id, p.id);
+    return { demo: false, url: session.url };
   });
 
   router.post('/api/equipment', async (ctx) => {

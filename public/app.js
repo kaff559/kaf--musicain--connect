@@ -108,6 +108,62 @@ async function refreshPaypalPublicConfig() {
   } catch (e) { /* default (not configured) is a safe fallback */ }
 }
 
+/* ---------- ID verification (Stripe Identity, server/lib/stripe-identity.js) ---------- */
+// identityPublicConfig.configured stays false — and the two "Verify my ID"
+// buttons below stay labeled "(demo)" and complete instantly — until a real
+// STRIPE_SECRET_KEY is set on the server; see that file's demo-mode
+// fallback. kind is 'musician' or 'equipment_owner'.
+let identityPublicConfig = { configured: false };
+
+async function refreshIdentityPublicConfig() {
+  try {
+    identityPublicConfig = await api('GET', '/api/identity/public-config');
+  } catch (e) { /* default (not configured) is a safe fallback */ }
+}
+
+async function startIdVerification(kind) {
+  const path = kind === 'equipment_owner' ? '/api/equipment-owner/verify-id/start' : '/api/musicians/verify-id/start';
+  const d = await api('POST', path);
+  if (d.demo) {
+    // Same instant-complete behavior as the old endpoint, now routed
+    // through the real code path so there's only one flow to maintain.
+    if (kind === 'equipment_owner') { state.equipmentOwnerProfile = d.profile; }
+    else { state.musicianProfile = d.profile; }
+    render();
+    showBanner('success', 'ID verified (demo).');
+    return;
+  }
+  // Real flow: Stripe's hosted verification page is a full-page experience
+  // (document capture + selfie), not something that works in an iframe —
+  // navigate there, and Stripe sends the user back to returnUrl afterward.
+  // The actual "verified" flip happens server-side via webhook, not here.
+  window.location.href = d.url;
+}
+
+// Handles landing back from Stripe Identity's hosted flow
+// (?idVerifyReturn=musician|equipment_owner, set as the returnUrl in
+// server/routes/musicians.js / equipment.js). The webhook may or may not
+// have landed yet by the time the user's browser gets back here, so this
+// just confirms submission and refreshes the profile to pick up whichever
+// status is current; the badge below reflects 'pending' until it does.
+async function handleIdVerifyReturn() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const kind = urlParams.get('idVerifyReturn');
+  if (!kind) return;
+  window.history.replaceState({}, '', window.location.pathname);
+  try { await refreshMe(); } catch (e) { /* ignore */ }
+  showBanner('success', 'Verification submitted — this updates automatically once Stripe confirms it (usually within a few minutes).');
+}
+
+// Small badge for the three non-verified states — kept separate from the
+// single '✓ ID Verified' badge both profile screens already render for
+// idVerified so neither screen needs its own copy of this logic.
+function idVerificationStatusBadge(status) {
+  if (status === 'pending') return h('span', { class: 'badge' }, '⏳ Verification pending');
+  if (status === 'failed') return h('span', { class: 'badge' }, '⚠ Verification needs another attempt');
+  return null;
+}
+
 // Renders PayPal's "Pay with PayPal" + "Pay with Debit or Credit Card"
 // buttons into `container`. `getAmountDollars` is called fresh every time
 // the buyer clicks a button (not once up front) so it can reflect a total
@@ -2336,7 +2392,9 @@ function MusicianProfileForm() {
     } },
       h('h2', {}, 'Edit profile'),
       p.idVerified ? h('span', { class: 'badge' }, Icon('shield', { size: 11 }), 'ID Verified') :
-        h('button', { type: 'button', class: 'secondary', onclick: async () => { const d = await api('POST', '/api/musicians/verify-id'); state.musicianProfile = d.profile; render(); showBanner('success', 'ID verified (demo).'); } }, 'Verify my ID (demo)'),
+        h('div', {}, idVerificationStatusBadge(p.idVerificationStatus),
+          h('button', { type: 'button', class: 'secondary', onclick: async () => { try { await startIdVerification('musician'); } catch (err) { showBanner('error', err.message); } } },
+            identityPublicConfig.configured ? 'Verify my ID' : 'Verify my ID (demo)')),
       !v.photoUrl ? h('div', { class: 'nudge-banner' }, '📸 Add a profile photo — profiles with a real photo get noticed first in search and feel far more trustworthy to clients.') : null,
       h('label', {}, 'Profile photo — shown on your card in search results and at the top of your profile'),
       PhotoUploadField(v.stageName, v.photoUrl, uploadingPhoto, photoStatus, uploadPhoto, removePhoto),
@@ -2582,7 +2640,9 @@ function OwnerProfileForm() {
     } },
       h('h2', {}, 'Edit business profile'),
       p.idVerified ? h('span', { class: 'badge' }, Icon('shield', { size: 11 }), 'ID Verified') :
-        h('button', { type: 'button', class: 'secondary', onclick: async () => { await api('POST', '/api/equipment-owner/verify-id'); state.equipmentOwnerProfile.idVerified = true; render(); showBanner('success', 'ID verified (demo).'); } }, 'Verify my ID (demo)'),
+        h('div', {}, idVerificationStatusBadge(p.idVerificationStatus),
+          h('button', { type: 'button', class: 'secondary', onclick: async () => { try { await startIdVerification('equipment_owner'); } catch (err) { showBanner('error', err.message); } } },
+            identityPublicConfig.configured ? 'Verify my ID' : 'Verify my ID (demo)')),
       !v.photoUrl ? h('div', { class: 'nudge-banner' }, '📸 Add a profile photo — listings from a verified, recognizable business get more rental requests.') : null,
       h('label', {}, 'Profile photo — shown on your listings'),
       PhotoUploadField(v.businessName, v.photoUrl, uploadingPhoto, photoStatus, uploadPhoto, removePhoto),
@@ -3078,6 +3138,7 @@ function AdminPage() {
 async function init() {
   try { await refreshMe(); await refreshNotifications(); } catch (e) { /* not logged in */ }
   await refreshPaypalPublicConfig();
+  await refreshIdentityPublicConfig();
   // A password-reset email link lands here as /?resetToken=... — route
   // straight to the reset-password screen and strip the token from the
   // visible URL so it doesn't linger in history/bookmarks.
@@ -3092,6 +3153,8 @@ async function init() {
     state.page = 'consent';
     state.params = { token: consentToken };
     window.history.replaceState({}, '', window.location.pathname);
+  } else if (urlParams.get('idVerifyReturn')) {
+    await handleIdVerifyReturn();
   }
   render();
   loadPageData();

@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { URL } = require('url');
 
-const { Router, readJsonBody, sendJson, HttpError } = require('./lib/router');
+const { Router, readJsonBody, readRawBody, sendJson, HttpError } = require('./lib/router');
 const auth = require('./lib/auth');
 
 const router = new Router();
@@ -23,6 +23,7 @@ require('./routes/admin').register(router);
 require('./routes/reports').register(router);
 require('./routes/disputes').register(router);
 require('./routes/paypal').register(router);
+require('./routes/webhooks').register(router);
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 // Uploaded demo files live under data/uploads (not public/) so they sit on
@@ -129,6 +130,7 @@ const server = http.createServer(async (req, res) => {
 
   try {
     let body = {};
+    let rawBody;
     if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
       // Demo file / profile photo uploads arrive as base64 JSON and need much
       // more headroom than every other (tiny) JSON body in this app.
@@ -138,11 +140,20 @@ const server = http.createServer(async (req, res) => {
         '/api/musicians/gallery-upload',
         '/api/equipment-owner/photo-upload',
       ];
-      const maxBytes = BIG_BODY_ROUTES.includes(pathname) ? 16 * 1024 * 1024 : undefined;
-      body = await readJsonBody(req, maxBytes);
+      // Stripe webhooks must be verified against the exact raw bytes of the
+      // request body (see lib/stripe-identity.js's verifyWebhookSignature) —
+      // JSON-parsing it first would make that impossible. The handler itself
+      // parses ctx.rawBody after checking the signature.
+      const RAW_BODY_ROUTES = ['/api/webhooks/stripe'];
+      if (RAW_BODY_ROUTES.includes(pathname)) {
+        rawBody = await readRawBody(req);
+      } else {
+        const maxBytes = BIG_BODY_ROUTES.includes(pathname) ? 16 * 1024 * 1024 : undefined;
+        body = await readJsonBody(req, maxBytes);
+      }
     }
     const user = auth.getSessionUser(req);
-    const ctx = { req, res, params: match.params, query, body, user };
+    const ctx = { req, res, params: match.params, query, body, rawBody, user };
     const result = await match.handler(ctx);
     sendJson(res, 200, result === undefined ? {} : result);
   } catch (err) {

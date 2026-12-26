@@ -71,6 +71,29 @@ function readJsonBody(req, maxBytes) {
   });
 }
 
+// Same cap-and-collect approach as readJsonBody, but hands back the raw
+// string instead of parsing it. Needed for Stripe webhook signature
+// verification (server/routes/webhooks.js), which must be computed over the
+// exact bytes Stripe sent before any JSON.parse touches them.
+function readRawBody(req, maxBytes) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    const MAX = maxBytes || 1 * 1024 * 1024;
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > MAX) {
+        reject(Object.assign(new Error('Payload too large'), { statusCode: 413 }));
+        req.destroy();
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
 function sendJson(res, statusCode, data) {
   const body = JSON.stringify(data);
   res.writeHead(statusCode, {
@@ -87,4 +110,4 @@ class HttpError extends Error {
   }
 }
 
-module.exports = { Router, readJsonBody, sendJson, HttpError };
+module.exports = { Router, readJsonBody, readRawBody, sendJson, HttpError };

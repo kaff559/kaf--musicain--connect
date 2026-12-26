@@ -97,6 +97,44 @@ detection just means it never appears, same as the PayPal buttons before
 up in Safari on an Apple device with a card in Wallet, since that's the
 only browser that implements Apple Pay at all.
 
+## Turning on real ID verification (Stripe Identity)
+
+The "Verify my ID" button (musician and equipment-owner profiles — see
+`server/lib/stripe-identity.js`) **runs in demo mode — it flips the badge
+instantly with no real check — until you set these** on your host (Render:
+Environment tab):
+
+- `STRIPE_SECRET_KEY` — from the
+  [Stripe Dashboard](https://dashboard.stripe.com/apikeys) → Developers →
+  API keys. Use a **test mode** key (`sk_test_...`) first to run the whole
+  flow without a real ID, then switch to a **live mode** key
+  (`sk_live_...`) when ready. This key is never sent to the browser — it's
+  server-only, same handling as `PAYPAL_CLIENT_SECRET` above.
+- `STRIPE_WEBHOOK_SECRET` — from the Stripe Dashboard → Developers →
+  Webhooks → **Add endpoint**. Set the endpoint URL to
+  `https://<your-domain>/api/webhooks/stripe` and subscribe it to these two
+  events:
+  - `identity.verification_session.verified`
+  - `identity.verification_session.requires_input`
+
+  Stripe shows the endpoint's signing secret (`whsec_...`) right after you
+  create it — that's what goes in `STRIPE_WEBHOOK_SECRET`. Without it, the
+  webhook endpoint refuses every request (503) rather than silently
+  trusting unverified calls.
+
+Stripe Identity requires your Stripe account's business to be based in the
+US, UK, Japan, or one of the EU/EEA countries it lists as self-serve beta —
+see [Stripe's supported locations](https://docs.stripe.com/identity/use-cases).
+From a qualifying account, it can verify ID documents from 120+ countries
+(a short exclusion list applies — mainland China, Russia, and a handful of
+US-sanctioned jurisdictions; see the same page).
+
+Nothing else changes when you set these — the two "Verify my ID" buttons
+automatically switch from the "(demo)" label to the real flow, and a
+musician/equipment owner who completes it gets a "⏳ Verification pending"
+badge until Stripe's webhook confirms it, at which point it becomes the
+same "✓ ID Verified" badge as before.
+
 ## Before you invite real users
 
 - **Back up `data/app.db` regularly** once it holds real data — it's a
